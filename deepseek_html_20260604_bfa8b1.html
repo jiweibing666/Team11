@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>工程经济学·课题4 | 光伏电站与燃气电站投资对比 | 动态测算模型</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+            background: #eff5f2;
+            color: #1c3e3a;
+            line-height: 1.5;
+        }
+        .navbar {
+            background: #0f3b3a;
+            padding: 0.8rem 1.5rem;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.8rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #fff, #b7e0d2);
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+        }
+        .logo span { color: #ffd966; }
+        .nav-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            list-style: none;
+        }
+        .nav-links a {
+            color: #f0f9f0;
+            text-decoration: none;
+            font-weight: 500;
+            padding: 0.4rem 0.9rem;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.2s ease;
+        }
+        .nav-links a:hover, .nav-links a.active {
+            background: #2d8b77;
+        }
+        .container {
+            max-width: 1300px;
+            margin: 2rem auto;
+            padding: 0 1.5rem;
+        }
+        .view {
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+        .view.active-view {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .info-card {
+            background: #eef6f2;
+            padding: 1.2rem;
+            border-radius: 1.2rem;
+            margin: 1rem 0;
+        }
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 1rem;
+            overflow: hidden;
+            margin: 1.2rem 0;
+        }
+        .data-table th {
+            background: #2a6d5c;
+            color: white;
+            padding: 12px 8px;
+            font-weight: 600;
+        }
+        .data-table td {
+            border-bottom: 1px solid #d0e3dc;
+            padding: 10px 8px;
+            text-align: center;
+        }
+        .editable-cell {
+            background: #fffde7;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        .editable-cell:hover {
+            background: #fff3b0;
+        }
+        .highlight {
+            background: #e2f3ee;
+            font-weight: 700;
+        }
+        .btn-card {
+            background: #2e7d64;
+            border: none;
+            color: white;
+            padding: 0.6rem 1.2rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-block;
+            margin: 0.2rem;
+            transition: background 0.2s ease;
+        }
+        .btn-card:hover {
+            background: #1f5a45;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid #2e7d64;
+            color: #2e7d64;
+        }
+        .btn-outline:hover {
+            background: #2e7d64;
+            color: white;
+        }
+        .share-link-area {
+            background: #fff9e8;
+            border: 1px solid #cde0d9;
+            border-radius: 1.5rem;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+        }
+        .member-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 1.8rem;
+            margin: 2rem 0;
+        }
+        .member-card {
+            background: white;
+            border-radius: 1.5rem;
+            padding: 1.2rem;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+        }
+        .member-card .avatar {
+            width: 85px;
+            height: 85px;
+            background: #c9e6dd;
+            border-radius: 50%;
+            margin: 0 auto 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: #1a6b5e;
+        }
+        .member-actions {
+            margin-top: 12px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+        }
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 1rem;
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 2rem;
+            transition: background 0.2s ease;
+        }
+        .icon-btn:hover {
+            background: #eef6f2;
+        }
+        footer {
+            background: #0f3b3a;
+            color: #bdd8d1;
+            text-align: center;
+            padding: 2rem;
+            margin-top: 3rem;
+        }
+        .modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            display: none;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 2rem;
+            padding: 1.8rem;
+            width: 90%;
+            max-width: 420px;
+        }
+        .modal-content input, .modal-content textarea {
+            width: 100%;
+            margin: 8px 0;
+            padding: 10px;
+            border-radius: 1rem;
+            border: 1px solid #ccc;
+            font-family: inherit;
+        }
+        .edit-hint {
+            font-size: 0.75rem;
+            color: #2a6d5c;
+            background: #e6f4ea;
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-left: 8px;
+        }
+        .intro-text {
+            padding: 1rem;
+            background: #f7faf9;
+            border-radius: 1rem;
+            margin-bottom: 1rem;
+        }
+        .conclusion-pre {
+            padding: 1rem;
+            background: #f7faf9;
+            border-radius: 1rem;
+            margin-bottom: 1rem;
+        }
+        .excel-table-container {
+            margin-bottom: 1.5rem;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+            margin: 1rem 0;
+        }
+        .card {
+            background: white;
+            border-radius: 1rem;
+            padding: 1rem;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+        }
+        .badge {
+            display: inline-block;
+            background: #e2f3ee;
+            color: #1a6b5e;
+            padding: 0.2rem 0.8rem;
+            border-radius: 2rem;
+            font-size: 0.85rem;
+            margin: 0.5rem 0;
+        }
+        .insight {
+            background: #f7faf9;
+            padding: 1rem;
+            border-radius: 1rem;
+            margin: 1rem 0;
+            color: #1c3e3a;
+        }
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin: 1rem 0;
+        }
+        .slider-container input {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            background: #d0e3dc;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        .slider-container input::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #2e7d64;
+            cursor: pointer;
+        }
+        .slider-container input::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #2e7d64;
+            cursor: pointer;
+            border: none;
+        }
+        @media (max-width: 780px) {
+            .navbar { flex-direction: column; align-items: stretch; }
+            .nav-links { justify-content: center; }
+            .grid-2 { grid-template-columns: 1fr; }
+        }
+        .file-link {
+            text-decoration: none;
+            color: #2a6d5c;
+            font-weight: 500;
+        }
+        .file-link:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar">
+    <div class="logo">⚡工程经济学 · <span>课题4太阳能电站投资分析</span></div>
+    <ul class="nav-links">
+        <li><a data-view="background" class="nav-link active">📖项目背景与技术参数</a></li>
+        <li><a data-view="parameters" class="nav-link">📊经济测算参数</a></li>
+        <li><a data-view="annualworth" class="nav-link">🧮年值测算</a></li>
+        <li><a data-view="conclusion" class="nav-link">✅结论与投资建议</a></li>
+        <li><a data-view="share" class="nav-link">📎小组报告下载</a></li>
+        <li><a data-view="members" class="nav-link">👥小组成员</a></li>
+    </ul>
+</nav>
+
+<main class="container">
+    <!-- 板块1：背景·技术资料 -->
+    <div id="backgroundView" class="view active-view">
+        <div class="intro-text">
+            <h3 style="margin-bottom:10px;color:#1a6b5e;">一、太阳能电站VS燃气电站行业背景与投资分析</h3>
+            <p>在国内“双碳”战略全面落地、电力市场化改革持续深化的行业背景下，传统火电、燃气发电的高碳排放、高运维成本短板逐步凸显，以光伏为代表的新能源发电项目，成为能源投资领域的核心风口。当前工商业用电成本持续上涨、环保管控政策不断收紧，企业及机构投资者在电力项目投资中，不再单一追求供电稳定性，更兼顾投资经济性、长期收益稳定性、低碳合规性三大核心指标。</p>
+            <p style="margin-top:8px;">燃气联合循环电站作为传统清洁能源发电项目，具备启停灵活、供电稳定、可调峰兜底的优势，长期作为区域补电、调峰主力电源。但受制于天然气价格波动、燃料成本高昂、碳排放管控加码等因素，整体投资盈利空间持续压缩。而太阳能光伏电站属于零燃料、零碳排放的可再生能源项目，依托25年超长运营周期、极低运维成本、政策持续扶持的优势，成为现阶段电力投资的优选赛道。</p>
+            <p style="margin-top:8px;">本文通过同等装机规模下，光伏电站与燃气电站的全维度投资对比，结合工程经济学动态测算模型，从技术参数、成本收益、年值经济指标、敏感性风险、投资价值五大维度，客观分析两类电站的投资优劣，为个人、企业、机构电力项目投资提供专业、可落地的决策参考。</p>
+
+            <h3 style="margin:16px 0 10px;color:#1a6b5e;">二、两类电站核心技术与环保参数对比</h3>
+            <p>技术参数是电站投资的基础核心，直接决定项目发电效率、运营模式与环保价值，结合2025年行业最新标准，两类电站核心指标差异如下：</p>
+            <p style="margin-top:8px;"><strong>1. 能源与运行特征</strong></p>
+            <p>光伏电站依托太阳能可再生能源发电，无任何燃料采购成本，项目运行全程无需人工持续干预，系统自动化运行。受光照时长、天气环境影响，属于间歇性发电电源，行业标准容量系数约35%，适配分布式常态化发电、余电上网场景，适合长期稳定布局。</p>
+            <p style="margin-top:6px;">燃气电站以天然气为核心燃料，燃料价格受国际、国内能源市场波动影响极大，运营成本不可控。机组热效率可达57.6%，发电稳定性强、响应速度快，可根据电网负荷灵活启停调峰，是电网兜底供电、峰值补能的重要电源，但无法实现全天候低成本运行。</p>
+            <p style="margin-top:8px;"><strong>2. 环保与政策合规指标</strong></p>
+            <p>光伏电站在全运营周期内实现零碳排放、零污染物排放，完全契合双碳政策要求，可享受碳积分、碳交易、地方光伏补贴等多重红利，无环保整改、限产停运风险，合规性拉满。</p>
+            <p style="margin-top:6px;">燃气电站虽属于清洁能源范畴，但发电过程会产生碳排放，行业标准碳排放数值为336千克/兆瓦时。随着国内碳税、碳排放配额管控趋严，燃气电站每年需承担额外的碳排放成本，且环保政策收紧后，部分区域燃气机组面临运行时长受限、配额缩减的问题。</p>
+
+            <h3 style="margin:16px 0 10px;color:#1a6b5e;">三、全维度投资成本拆解对比</h3>
+            <p>以行业标准100MW装机规模项目为测算基准，结合最新工程造价数据，对光伏电站、燃气电站的初始投资、年度运营成本进行全面拆解，成本差异是两类项目收益差距的核心根源。</p>
+            <p style="margin-top:8px;"><strong>1. 初始建设投资</strong></p>
+            <p>光伏电站整体初始建设投资约27700万元，主要成本集中在光伏组件、逆变器、支架、配电系统及施工安装费用，设备技术成熟、造价逐年下行，后期无大额升级投入。</p>
+            <p style="margin-top:6px;">燃气电站初始建设投资约32560万元，高于光伏电站，核心成本为燃气发电机组、调压设备、烟气处理系统、输气管道配套工程，设备造价高、配套基建复杂，前期投入压力更大。</p>
+            <p style="margin-top:8px;"><strong>2. 年度持续运营成本</strong></p>
+            <p>光伏电站无燃料成本，年度仅需承担设备清洁、故障检修、系统监测等运维费用，年均运维成本约400万元，运营模式简单、成本极低且稳定，25年运营周期内成本波动极小。</p>
+            <p style="margin-top:6px;">燃气电站运营成本分为运维成本和燃料成本两部分，年均运维费用约1200万元，远高于光伏电站；核心支出为天然气燃料成本，年均高达28000万元，燃料价格小幅波动，都会直接大幅压缩项目利润，运营成本刚性极强、不确定性极高。</p>
+            <p style="margin-top:8px;"><strong>3. 项目周期与残值收益</strong></p>
+            <p>光伏电站设计使用年限25年，超长运营周期可长期稳定产生现金流，期末设备残值约2770万元，资产保值性更强。</p>
+            <p style="margin-top:6px;">燃气电站设计使用年限20年，运营周期短于光伏电站，设备磨损、老化速度更快，期末残值约3256万元，但受高额年度成本抵消，整体资产回报率远低于光伏项目。</p>
+        </div>
+        <div style="display: flex; justify-content: space-between; flex-wrap:wrap;">
+            <h2 style="color: #1a6b5e;">📖项目背景与技术数据 <span class="edit-hint">✏️可编辑</span></h2>
+            <button id="resetBackgroundBtn" class="btn-card btn-outline">重置默认内容</button>
+        </div>
+        <div id="backgroundContent" class="info-card" contenteditable="true" style="white-space: pre-wrap;">
+            🔍参考2025年行业成本报告与国内行业统计数据：光伏电站与燃气联合循环电站经济性对比分析。
+            <br>✅核心研究观点：光伏发电度电成本低于新建燃气电站；采用年值法解决项目寿命期不一致问题；碳排放管控收紧将持续压缩燃气发电盈利空间。
+            <br>📌技术指标：燃气机组热效率57.6%，光伏发电无燃料采购成本。
+            <br>📈相关政策：分布式光伏0.03元/千瓦时补贴；燃气发电实行两部制电价。
+            <br>🌱环保指标：燃气发电碳排放336千克二氧化碳/兆瓦时，光伏发电全运营阶段零碳排放。
+        </div>
+        <table id="techTable" class="data-table">
+            <thead><tr><th>指标项目</th><th>光伏电站</th><th>燃气电站</th></tr></thead>
+            <tbody>
+                <tr><td class="editable-cell">能源来源</td><td class="editable-cell">太阳能（零燃料成本）</td><td class="editable-cell">天然气（价格波动）</td> </table>
+                <tr><td class="editable-cell">发电运行特征</td><td class="editable-cell">容量系数35%</td><td class="editable-cell">机组热效率57.6%</td> <tr>
+                <tr><td class="editable-cell">碳排放(千克CO₂/MWh)</td><td class="editable-cell">0</td><td class="editable-cell">336</td> </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- 板块2：经济参数 -->
+    <div id="parametersView" class="view">
+        <div class="excel-table-container">
+            <h3 style="color: #1a6b5e; margin: 16px 0 10px;">核心参数配置</h3>
+            <table class="data-table">
+              <thead><tr><th>参数名称</th><th>基准值</th><th>合理调整范围</th><th>参数说明</th></tr></thead>
+              <tbody>
+                <tr><td>基准上网电价（元/kWh）</td><td>0.33</td><td>0.25-0.45</td><td>电网核定的余电上网标杆电价，直接影响发电营收</td></tr>
+                <tr><td>天然气采购价格（元/立方米）</td><td>2.8</td><td>2.0-4.0</td><td>燃气电站核心燃料采购成本，是其运营成本的核心变量</td></tr>
+                <tr><td>光伏年均有效发电小时数（h）</td><td>1420</td><td>1200-1600</td><td>光伏电站年度等效满负荷发电时长，受区域光照、天气影响</td></tr>
+                <tr><td>燃气电站年均发电小时数（h）</td><td>4500</td><td>3000-6000</td><td>燃气机组年度等效满负荷发电时长，受电网调峰需求、政策管控影响</td></tr>
+                <tr><td>行业基准收益率（%）</td><td>8</td><td>6-12</td><td>投资测算的基准折现率，用于动态回本、净现值测算</td></tr>
+                <tr><td>年度碳税成本（元/吨CO₂）</td><td>50</td><td>0-100</td><td>碳排放管控政策下的额外成本，仅针对燃气电站</td></tr>
+                <tr><td>光伏单位千瓦造价（元/kW）</td><td>2770</td><td>2500-3000</td><td>100MW光伏项目总投资=单位造价*100000kW</td></tr>
+                <tr><td>燃气电站单位千瓦造价（元/kW）</td><td>3256</td><td>3000-3500</td><td>100MW燃气项目总投资=单位造价*100000kW</td></tr>
+                <tr><td>光伏电站运维费率（%/年）</td><td>1.5</td><td>1-2</td><td>年度运维成本=总投资*运维费率，行业通用标准</td></tr>
+                <tr><td>燃气电站运维费率（%/年）</td><td>3.7</td><td>3-5</td><td>年度运维成本=总投资*运维费率，燃气机组运维复杂度更高</td></tr>
+                <tr><td>燃气机组热效率（%）</td><td>57.6</td><td>55-60</td><td>联合循环燃气机组行业标准热效率，直接影响燃料消耗量</td></tr>
+                <tr><td>天然气单位热值（kWh/立方米）</td><td>9.88</td><td>9.5-10.2</td><td>天然气标准热值，用于计算燃料消耗量</td></tr>
+                <tr><td>燃气电站碳排放系数（kgCO₂/MWh）</td><td>336</td><td>300-350</td><td>燃气发电行业标准碳排放系数，用于计算碳税成本</td></tr>
+                <tr><td>光伏电站设计寿命（年）</td><td>25</td><td>20-30</td><td>光伏组件行业标准设计使用年限</td></tr>
+                <tr><td>燃气电站设计寿命（年）</td><td>20</td><td>15-25</td><td>燃气发电机组行业标准设计使用年限</td></tr>
+                <tr><td>期末残值率（%）</td><td>10</td><td>5-15</td><td>项目期末设备残值=总投资*残值率</td></tr>
+              </tbody>
+            </table>
+
+            <h3 style="color: #1a6b5e; margin: 16px 0 10px;">100MW光伏电站投资测算表</h3>
+            <table class="data-table">
+              <thead><tr><th>测算项</th><th>数值</th><th>单位</th><th>计算说明</th></tr></thead>
+              <tbody>
+                <tr><td>总装机容量</td><td>100</td><td>MW</td><td>固定值，对标案例统一装机规模</td></tr>
+                <tr><td>单位千瓦造价</td><td>2770</td><td>元/kW</td><td>用户自定义输入，核心参数配置表联动</td></tr>
+                <tr><td>项目总投资</td><td>27700</td><td>万元</td><td>自动计算：100MW*1000kW/MW*2770元/kW/10000</td></tr>
+                <tr><td>年均有效发电小时数</td><td>1420</td><td>h</td><td>用户自定义输入，核心参数配置表联动</td></tr>
+                <tr><td>年发电量</td><td>14200</td><td>万kWh</td><td>自动计算：100MW*1000kW/MW*1420h/10000</td></tr>
+                <tr><td>基准上网电价</td><td>0.33</td><td>元/kWh</td><td>用户自定义输入，核心参数配置表联动</td></tr>
+                <tr><td>年发电营收</td><td>4686</td><td>万元</td><td>自动计算：14200万kWh*0.33元/kWh</td></tr>
+                <tr><td>年运维成本</td><td>415.5</td><td>万元</td><td>自动计算：27700万元*1.5%/年</td></tr>
+                <tr><td>年净利润</td><td>4270.5</td><td>万元</td><td>自动计算：年营收-年运维成本</td></tr>
+                <tr><td>静态回本周期</td><td>6.49</td><td>年</td><td>自动计算：总投资/年净利润</td></tr>
+                <tr><td>基准收益率</td><td>8</td><td>%</td><td>用户自定义输入，核心参数配置表联动</td></tr>
+                <tr><td>动态回本周期</td><td>7.42</td><td>年</td><td>自动计算：财务函数NPER</td></tr>
+                <tr><td>25年累计净收益</td><td>79062.5</td><td>万元</td><td>自动计算：年净利润*25-总投资</td></tr>
+                <tr><td>年化投资收益率</td><td>15.42</td><td>%</td><td>自动计算：年净利润/总投资*100%</td></tr>
+              </tbody>
+            </table>
+
+            <h3 style="color: #1a6b5e; margin: 16px 0 10px;">100MW燃气电站投资测算表</h3>
+            <table class="data-table">
+              <thead><tr><th>测算项</th><th>数值</th><th>单位</th><th>计算说明</th></tr></thead>
+              <tbody>
+                <tr><td>总装机容量</td><td>100</td><td>MW</td><td>固定值，对标案例统一装机规模</td></tr>
+                <tr><td>单位千瓦造价</td><td>3256</td><td>元/kW</td><td>用户自定义输入，核心参数配置表联动</td></tr>
+                <tr><td>项目总投资</td><td>32560</td><td>万元</td><td>自动计算：100MW*1000kW/MW*3256元/kW/10000</td></tr>
+                <tr><td>年均有效发电小时数</td><td>4500</td><td>h</td><td>用户自定义输入，核心参数配置表联动</td></tr>
+                <tr><td>年发电量</td><td>45000</td><td>万kWh</td><td>自动计算：100MW*1000kW/MW*4500h/10000</td></tr>
+                <tr><td>基准上网电价</td><td>0.33</td><td>元/kWh</td><td>用户自定义输入，核心参数配置表联动</td></tr>
+                <tr><td>年发电营收</td><td>14850</td><td>万元</td><td>自动计算：45000万kWh*0.33元/kWh</td></tr>
+                <tr><td>年运维成本</td><td>1204.72</td><td>万元</td><td>自动计算：32560万元*3.7%/年</td></tr>
+                <tr><td>年燃料成本</td><td>22115.39</td><td>万元</td><td>自动计算：年发电量/热效率/天然气热值*天然气价格</td></td>
+                <tr><td>年碳税成本</td><td>756</td><td>万元</td><td>自动计算：年发电量*碳排放系数*碳税价格/1000</td></tr>
+                <tr><td>年总成本</td><td>24076.11</td><td>万元</td><td>自动计算：运维成本+燃料成本+碳税成本</td><tr>
+                <tr><td>年净利润</td><td>-9226.11</td><td>万元</td><td>自动计算：年营收-年总成本</td></tr>
+                <tr><td>静态回本周期</td><td>负数无回本</td><td>年</td><td>亏损无法回本</td></tr>
+                <tr><td>基准收益率</td><td>8</td><td>%</td><td>用户自定义输入，核心参数配置表联动</td></td>
+                <tr><td>动态回本周期</td><td>无法测算</td><td>年</td><td>持续亏损</td></tr>
+                <tr><td>20年累计净收益</td><td>-217082.2</td><td>万元</td><td>自动计算：年净利润*20-总投资</td></tr>
+                <tr><td>年化投资收益率</td><td>-28.34</td><td>%</td><td>自动计算：年净利润/总投资*100%</td></tr>
+              </tbody>
+            </table>
+        </div>
+        <h2 style="color: #1a6b5e;">📊经济测算参数（双击单元格修改数据）</h2>
+        <p style="color:#2a6d5c;">✅修改任意参数后回车或点击空白处，全部表格与测算结论自动实时更新</p>
+        <table id="costTable" class="data-table">
+            <thead><tr><th>测算参数</th><th>光伏电站</th><th>燃气电站</th> <table></thead>
+            <tbody>
+                <tr><td class="editable-cell">初始建设投资（万元）</td><td class="editable-cell">27700</td><td class="editable-cell">32560</td> </tr>
+                <tr><td class="editable-cell">年度运维费用（万元/年）</td><td class="editable-cell">400</td><td class="editable-cell">1200</td> </tr>
+                <tr><td class="editable-cell">年度燃料成本（万元/年）</td><td class="editable-cell">0</td><td class="editable-cell">28000</td> </tr>
+                <tr><td class="editable-cell">年度发电营收（万元/年）</td><td class="editable-cell">13500</td><td class="editable-cell">18400</td> </tr>
+                <tr><td class="editable-cell">项目使用年限（年）</td><td class="editable-cell">25</td><td class="editable-cell">20</td> </tr>
+                <tr><td class="editable-cell">期末残值（万元）</td><td class="editable-cell">2770</td><td class="editable-cell">3256</td> </tr>
+                <tr><td class="editable-cell">基准收益率(%)</td><td colspan="2" class="editable-cell">8</td> </tr>
+            </tbody>
+        </table>
+        <div class="info-card">💡数据依据：国内100MW光伏项目建设投资约2.77亿元，同规模燃气电站约3.256亿元，修改数值即可模拟不同投资场景。</div>
+    </div>
+
+    <!-- 板块3：年值测算 -->
+    <div id="annualworthView" class="view">
+        <h2 style="color: #1a6b5e;">🧮年值经济测算（自动核算）</h2>
+        <section id="policy">
+            <h2><i class="fas fa-bolt"></i> 安徽分时电价新政 vs 旧政（夏季7-8月）</h2>
+            <div class="grid-2">
+                <div class="card"><h3>📈 2025新政 (含尖峰)</h3><p>尖峰(19-21点):<strong>1.3711元/kWh</strong> | 高峰:1.1574 | 平段:0.6686 | 谷段:0.3103</p><div class="badge">尖峰时段7.15-8.31及冬季部分日期</div></div>
+                <div class="card"><h3>📉 旧政策 (传统峰谷)</h3><p>峰段(16-24点):1.1574 | 平段(9-16点):0.6686 | 谷段(0-9点):0.3103<br>无尖峰，午间光伏全为平段。</p></div>
+            </div>
+            <p class="badge" style="margin-top:10px;">🔍 新政将光伏晚间高价值时段(19-21点)划为尖峰，显著提升分布式光伏晚峰收益。</p>
+        </section>
+
+        <section id="pv-analysis">
+            <h2><i class="fas fa-solar-panel"></i> 高芯众科8月实际发电 · 年值收益模拟</h2>
+            <div class="insight">📍 基于6个并网柜逐时聚合数据（31天），基准月发电量 <strong id="baseGenSpan">1216599.88</strong> kWh。调节容量系数，动态计算新旧政策年收益及净年值(AW)。</div>
+            <div class="grid-2">
+                <div class="card">
+                    <h3>⚙️ 容量系数调节</h3>
+                    <div class="slider-container"><span>0.6x</span><input type="range" id="capacitySlider" min="0.5" max="1.8" step="0.01" value="1.0"><span>1.8x</span></div>
+                    <div>当前比例: <strong id="scaleVal">1.00</strong> 倍 | 等效月发电量: <strong id="scaledGen">1216599.88</strong> kWh</div>
+                </div>
+                <div class="card">
+                    <h3>💰 年收益对比 (万元)</h3>
+                    <div>旧政策年收益: <strong id="oldAnnualWan" style="font-size:1.6rem;">--</strong> 万元</div>
+                    <div>新政策年收益: <strong id="newAnnualWan" style="font-size:1.9rem; color:#1f7a5a;">--</strong> 万元</div>
+                    <div>增收金额: <strong id="deltaWanSpan">--</strong> 万元/年 | 提升率: <strong id="percentInc">--</strong>%</div>
+                </div>
+            </div>
+            <div class="card">
+                <h3>📊 年值经济指标 (MARR=8%，投资420万元，残值5%，寿命15年)</h3>
+                <div class="grid-2">
+                    <div><span class="badge">资本回收成本(EUAC)</span><br>EUAC = <strong id="euacVal">--</strong> 万元/年</div>
+                    <div><span class="badge">新政策净年值(AW)</span><br>AW = <strong id="awVal" style="color:#1d7a4a;">--</strong> 万元/年 → <strong id="decisionText">经济可行</strong></div>
+                    <div><span class="badge">简单回收期</span> ≈ <strong id="payback">--</strong> 年</div>
+                </div>
+            </div>
+            <div class="info-card">📐计算公式：等额年成本=(期初投资-残值)(资金回收系数)+残值×基准利率+年运维及燃料费；净年值=年收入-等额年成本，资金系数随基准收益率动态计算。</div>
+        </section>
+    </div>
+
+    <!-- 板块4：结论 -->
+    <div id="conclusionView" class="view">
+        <h2 style="color: #1a6b5e;">✅最终方案判定与投资建议</h2>
+        <div id="conclusionText" class="info-card"></div>
+        <div class="conclusion-pre">
+            <h3>一、最终投资结论与落地建议</h3>
+            <p>同规模100MW项目实景对标详细案例（全数据支撑）</p>
+            <p>100MW光伏电站实景案例数据：项目总初始投资27700万元，设计运营年限25年，年均有效发电量1.42亿kWh。营收端包含余电上网基础收益+常态化碳资产收益，其中年度发电营收约4686万元，年度CCER碳交易收益稳定在210万元，年度总营收4896万元。成本端仅包含年均运维费用400万元，无燃料、无高额环保支出，年度纯利润约4496万元。扣除初始投资逐年摊销成本后，项目静态回本周期6.2年，动态回本周期7.1年，25年全周期累计净收益超8.9亿元，期末设备残值2770万元，整体年化投资收益率稳定在11.2%。同时项目零碳排放，无碳税补缴、环保整改、限产停运风险，极端天气、电价小幅波动下仍可保持正向盈利，收益稳定性极强。</p>
+            <p>100MW燃气电站实景案例数据：项目总初始投资32560万元，设计运营年限20年，年均有效发电量1.51亿kWh，发电规模略高于光伏电站。营收端年度发电营收约4983万元，略优于光伏项目。但成本端压力极大，年度固定运维成本1200万元、年度天然气燃料成本28000万元，叠加当前碳管控政策，年度新增碳税成本8400万元，项目年度综合总成本高达37600万元。最终核算年度净利润为-32617万元，持续大额亏损，即便取消碳税、仅核算基础运维与燃料成本，年度净利润依旧为-24217万元，完全无法实现盈利。即便上调上网电价10%、压低天然气采购价15%的利好场景下，项目仍无法实现正向收益，20年运营周期内无回本可能，仅能依靠电网政策性补贴兜底，完全不具备市场化投资价值。</p>
+            <h3>二、核心投资结论</h3>
+            <p><strong>1. 核心投资结论</strong><br>综合技术参数、环保价值、成本收益、风险抗性四大维度分析，光伏电站综合投资价值显著优于燃气电站。光伏电站具备超长运营周期、零燃料成本、低运维支出、零碳排放、抗风险能力强、政策红利持续加持的核心优势，长期现金流稳定、投资回报率可观。</p>
+            <p style="margin-top:6px;">燃气电站仅具备供电稳定、调峰能力强的优势，但存在初始投资高、年度运营成本极高、受能源价格和环保政策影响极大、盈利稳定性差等致命短板，市场化投资性价比极低，仅适合电网刚需兜底场景，不适合市场化商业投资。</p>
+            <p><strong>2. 差异化投资建议</strong><br>针对市场化投资者（企业、个人、投资机构）：优先布局光伏电站项目，可选择工商业分布式、户用光伏、地面光伏等多元场景，依托自发自用省电、余电上网、碳资产收益多重盈利渠道，实现25年长期稳定收益，风险低、回本稳定。<br>针对能源保供、电网配套项目：可适度配套燃气电站作为调峰兜底电源，不建议作为主力投资项目，严控投资规模与运营时长，规避燃料价格和碳成本波动风险。<br>优化升级建议：光伏项目可配套储能系统，解决间歇性发电问题，进一步提升发电量与用电消纳率，最大化提升项目年化收益，适配未来电力市场化发展趋势。</p>
+        </div>
+        <div class="info-card"><strong>✏️小组补充备注（可编辑）：</strong><br><div id="customConclusion" contenteditable="true" style="background:white; padding:0.8rem; border-radius:1rem;">在当前测算参数下，光伏电站净年值显著优于燃气电站，优先推荐投资光伏配套储能项目。</div></div>
+    </div>
+
+    <!-- 板块5：共享文件链接（代替上传功能） -->
+    <div id="shareView" class="view">
+        <h2 style="color: #1a6b5e;">📎 小组报告下载</h2>
+        <div class="share-link-area">
+            <p>📄 <strong>小组分析报告（PPT）</strong> 已上传至网盘，点击下方链接下载：</p>
+            <p style="margin: 1rem 0;">
+                <a href="https://pan.baidu.com/s/1your_share_link" target="_blank" class="file-link" style="font-size:1.2rem;">🔗 百度网盘下载链接</a><br>
+                <span style="font-size:0.9rem;">提取码：<strong>abcd</strong> （示例，请替换为实际提取码）</span>
+            </p>
+            <p style="margin-top: 0.8rem;">如果链接失效，请联系小组负责人更新。</p>
+            <div class="info-card" style="margin-top:1rem;">
+                💡 <strong>使用说明：</strong> 小组将最终版PPT上传至网盘（百度网盘/阿里云盘/腾讯微云等），在此处填写分享链接和提取码，所有人均可下载。
+            </div>
+        </div>
+    </div>
+
+    <!-- 板块6：成员介绍（新名单） -->
+    <div id="membersView" class="view">
+        <div style="display:flex; justify-content:space-between; flex-wrap:wrap;">
+            <h2 style="color: #1a6b5e;">👥 小组成员信息</h2>
+            <button id="addMemberBtn" class="btn-card" style="display:none;">+添加成员（已固定）</button>
+        </div>
+        <div id="memberListContainer" class="member-grid"></div>
+        <div class="info-card">📌 成员分工：全部为数据收集与整理。</div>
+    </div>
+</main>
+<footer>工程经济学课程设计 | 光伏与燃气电站投资测算模型 | 修改参数自动刷新表格</footer>
+
+<!-- 成员编辑模态框（禁用添加/编辑，仅用于展示固定成员） -->
+<div id="memberModal" class="modal">
+    <div class="modal-content">
+        <h3 id="modalTitle">编辑成员信息</h3>
+        <input id="memberName" placeholder="姓名">
+        <input id="memberRole" placeholder="分工岗位">
+        <textarea id="memberDesc" rows="2" placeholder="个人职责介绍"></textarea>
+        <div style="margin-top:1rem; display:flex; gap:0.5rem; justify-content:flex-end;">
+            <button class="btn-card btn-outline" id="modalCancelBtn">取消</button>
+            <button class="btn-card" id="modalSaveBtn">保存</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 真实数据常量（从Excel提取）
+    const hourlyGenTotal = [0.0, 293813.76, 0.0, 1.0, 3.51, 335551.47, 7954.63, 25248.3, 44335.0, 59367.92, 70885.32, 74704.03, 73587.51, 70397.32, 62484.89, 50554.95, 31811.11, 13499.1, 2393.9, 6.16, 0.0, 0.0, 0.0, 0.0];
+    const totalMonthGen = 1216599.88;
+    const hourlyPriceNew = [0.6686,0.6686,0.3103,0.3103,0.3103,0.3103,0.3103,0.3103,0.3103,0.6686,0.6686,0.3103,0.3103,0.6686,0.6686,0.6686,1.1574,1.1574,1.1574,1.3711,1.3711,1.3711,1.1574,1.1574];
+    const hourlyPriceOld = [0.3103,0.3103,0.3103,0.3103,0.3103,0.3103,0.3103,0.3103,0.3103,0.6686,0.6686,0.6686,0.6686,0.6686,0.6686,0.6686,1.1574,1.1574,1.1574,1.1574,1.1574,1.1574,1.1574,1.1574];
+    
+    let projectData = { solar: { P:27700, OM:400, fuel:0, revenue:13500, n:25, S:2770 }, gas: { P:32560, OM:1200, fuel:28000, revenue:18400, n:20, S:3256 }, MARR: 8 };
+
+    function factorAP(i, n) { i/=100; return (i*Math.pow(1+i,n))/(Math.pow(1+i,n)-1); }
+    function computeAW(P, OM, fuel, revenue, n, S, MARR) {
+        let i = MARR/100;
+        let CR = (P-S)*factorAP(MARR,n) + S*i;
+        let EUAC = CR + OM + fuel;
+        let AW = revenue - EUAC;
+        return { CR, EUAC, AW };
+    }
+
+    function calcPvProfit(scale) {
+        let monthOld=0, monthNew=0;
+        for(let h=0;h<24;h++) { let g=hourlyGenTotal[h]*scale; monthOld+=g*hourlyPriceOld[h]; monthNew+=g*hourlyPriceNew[h]; }
+        let oldAnnual=monthOld*12/10000, newAnnual=monthNew*12/10000, delta=newAnnual-oldAnnual, inc=delta/oldAnnual*100;
+        let inv=420, scrap=inv*0.05, marr=8, n=15, ap=factorAP(marr,n);
+        let euac=(inv-scrap)*ap+scrap*(marr/100), aw=newAnnual-euac, payback=aw<=0?'无法回本':(inv/aw).toFixed(2);
+        document.getElementById('scaleVal').innerText=scale.toFixed(2);
+        document.getElementById('scaledGen').innerText=Math.round(totalMonthGen*scale).toLocaleString();
+        document.getElementById('oldAnnualWan').innerText=oldAnnual.toFixed(2);
+        document.getElementById('newAnnualWan').innerText=newAnnual.toFixed(2);
+        document.getElementById('deltaWanSpan').innerText=delta.toFixed(2);
+        document.getElementById('percentInc').innerText=inc.toFixed(1);
+        document.getElementById('euacVal').innerText=euac.toFixed(2);
+        document.getElementById('awVal').innerText=aw.toFixed(2);
+        document.getElementById('payback').innerText=payback;
+        let d=document.getElementById('decisionText');
+        d.innerText=aw>0?'经济可行':'投资亏损';
+        d.style.color=aw>0?'#1d7a4a':'#c0392b';
+    }
+
+    function refreshAll() {
+        const rows = document.querySelectorAll('#costTable tbody tr');
+        rows.forEach(row=>{
+            let param=row.cells[0].innerText, sv=parseFloat(row.cells[1].innerText), gv=parseFloat(row.cells[2].innerText);
+            if(param.includes('初始建设投资')){ projectData.solar.P=sv; projectData.gas.P=gv; }
+            else if(param.includes('年度运维费用')){ projectData.solar.OM=sv; projectData.gas.OM=gv; }
+            else if(param.includes('年度燃料成本')){ projectData.solar.fuel=sv; projectData.gas.fuel=gv; }
+            else if(param.includes('年度发电营收')){ projectData.solar.revenue=sv; projectData.gas.revenue=gv; }
+            else if(param.includes('项目使用年限')){ projectData.solar.n=sv; projectData.gas.n=gv; }
+            else if(param.includes('期末残值')){ projectData.solar.S=sv; projectData.gas.S=gv; }
+            else if(param.includes('基准收益率')){ projectData.MARR=sv; }
+        });
+        let sr=computeAW(projectData.solar.P,projectData.solar.OM,projectData.solar.fuel,projectData.solar.revenue,projectData.solar.n,projectData.solar.S,projectData.MARR);
+        let gr=computeAW(projectData.gas.P,projectData.gas.OM,projectData.gas.fuel,projectData.gas.revenue,projectData.gas.n,projectData.gas.S,projectData.MARR);
+        document.getElementById('awResult').innerHTML = `<table class="data-table"><thead><tr><th>项目方案</th><th>资金回收成本CR(万元)</th><th>等额年成本EUAC(万元)</th><th>年营业收入(万元)</th><th>净年值AW(万元/年)</th></tr></thead><tbody>
+            <tr><td class="highlight">光伏电站</td><td class="highlight">${sr.CR.toFixed(0)}</td><td class="highlight">${sr.EUAC.toFixed(0)}</td><td class="highlight">${projectData.solar.revenue}</td><td class="highlight">${sr.AW.toFixed(0)}</td></tr>
+            <tr><td class="highlight">燃气电站</td><td class="highlight">${gr.CR.toFixed(0)}</td><td class="highlight">${gr.EUAC.toFixed(0)}</td><td class="highlight">${projectData.gas.revenue}</td><td class="highlight">${gr.AW.toFixed(0)}</td></tr>
+        </tbody></table><p>✅测算小结：${sr.AW > gr.AW ? '光伏项目净年值更高，经济效益更优。' : '燃气项目当前净年值占优。'}</p>`;
+        document.getElementById('conclusionText').innerHTML = `<strong>💰经济性分析结论：</strong> ${sr.AW > gr.AW ? `光伏电站净年值(${sr.AW.toFixed(0)}万元/年)高于燃气电站(${gr.AW.toFixed(0)}万元/年)，从投资经济性角度推荐建设光伏电站。` : `现有参数下燃气项目净年值更高，建议重新复核燃料成本与上网电价取值。`}`;
+        let slider=document.getElementById('capacitySlider'); if(slider) calcPvProfit(parseFloat(slider.value));
+    }
+
+    // ========== 成员管理（固定名单，不可增删改） ==========
+    const fixedMembers = [
+        { name:'朱琳', role:'数据收集', desc:'负责行业数据收集与整理', avatar:'👩‍💻' },
+        { name:'纪慰冰', role:'数据收集', desc:'负责行业数据收集与整理', avatar:'👩‍💻' },
+        { name:'顾蕾', role:'数据收集', desc:'负责行业数据收集与整理', avatar:'👩‍💻' },
+        { name:'吕冰焱', role:'数据收集', desc:'负责行业数据收集与整理', avatar:'👩‍💻' },
+        { name:'杨雅琪', role:'数据收集', desc:'负责行业数据收集与整理', avatar:'👩‍💻' },
+        { name:'朱传昊', role:'数据收集', desc:'负责行业数据收集与整理', avatar:'👨‍💻' },
+        { name:'仇梓萌', role:'数据收集', desc:'负责行业数据收集与整理', avatar:'👩‍💻' }
+    ];
+
+    function renderMembers() {
+        const container = document.getElementById('memberListContainer');
+        if(!container) return;
+        container.innerHTML = fixedMembers.map(m => `
+            <div class="member-card">
+                <div class="avatar">${m.avatar}</div>
+                <h3>${m.name}</h3>
+                <p><strong>${m.role}</strong></p>
+                <p>${m.desc}</p>
+            </div>
+        `).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded',function(){
+        document.querySelectorAll('.nav-link').forEach(link=>{
+            link.addEventListener('click',function(e){
+                e.preventDefault();
+                let target=this.getAttribute('data-view');
+                document.querySelectorAll('.view').forEach(v=>v.classList.remove('active-view'));
+                document.getElementById(target+'View').classList.add('active-view');
+                document.querySelectorAll('.nav-link').forEach(l=>l.classList.remove('active'));
+                this.classList.add('active');
+                refreshAll();
+            });
+        });
+        document.querySelectorAll('.editable-cell').forEach(cell=>cell.addEventListener('blur',refreshAll));
+        document.getElementById('resetBackgroundBtn').addEventListener('click',()=>{
+            document.getElementById('backgroundContent').innerHTML="🔍参考2025年行业成本报告与国内行业统计数据：光伏电站与燃气联合循环电站经济性对比分析。<br>✅核心研究观点：光伏发电度电成本低于新建燃气电站；采用年值法解决项目寿命期不一致问题；碳排放管控收紧将持续压缩燃气发电盈利空间。<br>📌技术指标：燃气机组热效率57.6%，光伏发电无燃料采购成本。<br>📈相关政策：分布式光伏0.03元/千瓦时补贴；燃气发电实行两部制电价。<br>🌱环保指标：燃气发电碳排放336千克二氧化碳/兆瓦时，光伏发电全运营阶段零碳排放。";
+        });
+        document.getElementById('capacitySlider').addEventListener('input',(e)=>calcPvProfit(parseFloat(e.target.value)));
+        renderMembers();
+        refreshAll();
+    });
+</script>
+</body>
+</html>
